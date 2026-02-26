@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3rd Person 3D Snake Game</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #000;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+            /* Prevent unwanted touch actions on mobile */
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            pointer-events: none;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        #ui h1 {
+            margin: 0 0 5px 0;
+            font-size: 24px;
+        }
+
+        #score-display {
+            font-size: 20px;
+            font-weight: bold;
+            color: #4CAF50;
+        }
+
+        #blocker {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            cursor: pointer;
+        }
+
+        #instructions {
+            text-align: center;
+            background: rgba(40, 40, 40, 0.9);
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid #555;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+            max-width: 90%;
+        }
+
+        .key {
+            display: inline-block;
+            background: #333;
+            border: 1px solid #111;
+            border-radius: 4px;
+            padding: 2px 8px;
+            font-family: monospace;
+            color: #ddd;
+            margin: 0 2px;
+            box-shadow: 0 2px 0 #111;
+        }
+
+        /* Mobile Controls */
+        #mobile-controls {
+            display: none;
+            /* Hidden by default, shown if touch detected */
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            width: 150px;
+            height: 150px;
+            z-index: 150;
+        }
+
+        .dpad-btn {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+            user-select: none;
+        }
+
+        .dpad-btn:active {
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        #btn-w {
+            top: 0;
+            left: 50px;
+            width: 50px;
+            height: 50px;
+        }
+
+        #btn-s {
+            bottom: 0;
+            left: 50px;
+            width: 50px;
+            height: 50px;
+        }
+
+        #btn-a {
+            top: 50px;
+            left: 0;
+            width: 50px;
+            height: 50px;
+        }
+
+        #btn-d {
+            top: 50px;
+            right: 0;
+            width: 50px;
+            height: 50px;
+        }
+
+        #mobile-y-controls {
+            display: none;
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 150px;
+            z-index: 150;
+        }
+
+        #btn-e {
+            top: 0;
+            left: 0;
+            width: 60px;
+            height: 60px;
+        }
+
+        #btn-q {
+            bottom: 0;
+            left: 0;
+            width: 60px;
+            height: 60px;
+        }
+
+        /* Area to drag for camera */
+        #touch-camera-area {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 50;
+            /* Below UI, above canvas */
+        }
+    </style>
+</head>
+
+<body>
+    <div id="touch-camera-area"></div>
+
+    <div id="ui">
+        <h1>3RD PERSON SNAKE 3D</h1>
+        <div id="score-display">Score: 0</div>
+    </div>
+
+    <!-- Mobile On-Screen Controls -->
+    <div id="mobile-controls">
+        <div class="dpad-btn" id="btn-w">W</div>
+        <div class="dpad-btn" id="btn-a">A</div>
+        <div class="dpad-btn" id="btn-d">D</div>
+        <div class="dpad-btn" id="btn-s">S</div>
+    </div>
+    <div id="mobile-y-controls">
+        <div class="dpad-btn" id="btn-e">UP</div>
+        <div class="dpad-btn" id="btn-q">DN</div>
+    </div>
+
+    <div id="blocker">
+        <div id="instructions">
+            <h1 style="font-size:48px; margin-top:0; color: #4CAF50; text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">SNAKE 3D
+            </h1>
+            <p><strong>Clica/Toca para começar (Podes usar o Tátil no Telemóvel!)</strong></p>
+            <div style="text-align: left; margin-top: 30px;">
+                <p>📸 <strong>Câmera:</strong> Mover o rato (ou arrastar o dedo) roda a câmera em torno da cobra.</p>
+                <p>🐍 <strong>Cobra:</strong> Usa W,A,S,D,Q,E no teclado ou os <strong>botões no ecrã</strong> no
+                    telemóvel.</p>
+                <p>🔄 Pressione <span class="key">R</span> (ou recarrega a página) para recomeçar.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Include Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        // Setup Basic Scene
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x1a1a1a);
+        scene.fog = new THREE.Fog(0x1a1a1a, 10, 50);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0x404040, 1.5);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        dirLight.position.set(10, 20, 10);
+        scene.add(dirLight);
+
+        const pointLight = new THREE.PointLight(0x4CAF50, 1, 50);
+        scene.add(pointLight);
+
+        // Camera Control Variables
+        let cameraLocked = false;
+        let isTouchMode = false;
+        let yaw = Math.PI / 4; // Angle around Y (horizontal)
+        let pitch = Math.PI / 6; // Angle from horizontal (vertical)
+        const cameraRadius = 8; // Distance from snake head
+
+        const blocker = document.getElementById('blocker');
+        const instructions = document.getElementById('instructions');
+
+        // Feature detection for touch vs pointer lock
+        if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+            isTouchMode = true;
+            document.getElementById('mobile-controls').style.display = 'block';
+            document.getElementById('mobile-y-controls').style.display = 'block';
+        }
+
+        blocker.addEventListener('click', () => {
+            if (!isTouchMode) {
+                document.body.requestPointerLock();
+            } else {
+                cameraLocked = true;
+                blocker.style.display = 'none';
+            }
+        });
+
+        document.addEventListener('pointerlockchange', () => {
+            if (document.pointerLockElement === document.body) {
+                cameraLocked = true;
+                blocker.style.display = 'none';
+            } else {
+                cameraLocked = false;
+                blocker.style.display = 'flex';
+            }
+        });
+
+        // Mouse Camera Control
+        document.addEventListener('mousemove', (e) => {
+            if (cameraLocked && !isTouchMode) {
+                // Adjust yaw and pitch from mouse delta
+                yaw -= e.movementX * 0.005;
+                pitch += e.movementY * 0.005; // Change sign depending on invert y pref
+
+                // Clamp pitch so we don't go upside down
+                // limit slightly above the lower pole and slightly below the upper pole
+                pitch = Math.max(-Math.PI / 2 + 0.1, Math.min(Math.PI / 2 - 0.1, pitch));
+            }
+        });
+
+        // Touch Camera Control
+        let lastTouchX = 0;
+        let lastTouchY = 0;
+        const touchArea = document.getElementById('touch-camera-area');
+
+        touchArea.addEventListener('touchstart', (e) => {
+            if (cameraLocked) {
+                lastTouchX = e.touches[0].clientX;
+                lastTouchY = e.touches[0].clientY;
+            }
+        });
+
+        touchArea.addEventListener('touchmove', (e) => {
+            if (cameraLocked) {
+                const touchX = e.touches[0].clientX;
+                const touchY = e.touches[0].clientY;
+
+                const deltaX = touchX - lastTouchX;
+                const deltaY = touchY - lastTouchY;
+
+                yaw -= deltaX * 0.01;
+                pitch += deltaY * 0.01;
+                pitch = Math.max(-Math.PI / 2 + 0.1, Math.min(Math.PI / 2 - 0.1, pitch));
+
+                lastTouchX = touchX;
+                lastTouchY = touchY;
+            }
+        });
+
+        // Game Configuration
+        const GRID_SIZE = 15;
+        const OFFSET = (GRID_SIZE - 1) / 2;
+
+        // Visuals
+        const blockGeo = new THREE.BoxGeometry(0.9, 0.9, 0.9);
+        const headMat = new THREE.MeshPhongMaterial({ color: 0x4CAF50, shininess: 100 });
+        const bodyMat = new THREE.MeshPhongMaterial({ color: 0x2196F3, shininess: 80 });
+        const foodMat = new THREE.MeshPhongMaterial({ color: 0xF44336, emissive: 0x440000 });
+
+        const boxGeo = new THREE.BoxGeometry(GRID_SIZE, GRID_SIZE, GRID_SIZE);
+        const edges = new THREE.EdgesGeometry(boxGeo);
+        const lineMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.15 });
+        const gridBox = new THREE.LineSegments(edges, lineMat);
+        gridBox.position.set(OFFSET, OFFSET, OFFSET);
+        scene.add(gridBox);
+
+        const gridHelper = new THREE.GridHelper(GRID_SIZE, GRID_SIZE, 0x444444, 0x222222);
+        gridHelper.position.set(OFFSET, -0.5, OFFSET);
+        scene.add(gridHelper);
+
+        // Entities
+        let snake = [];
+        let currentDir = { x: 0, y: 0, z: -1 };
+        let nextDir = { x: 0, y: 0, z: -1 };
+        let food = { x: 0, y: 0, z: 0, mesh: null };
+        let score = 0;
+        let gameOver = false;
+
+        // Timer
+        let lastTick = 0;
+        const tickRate = 250;
+
+        function spawnFood() {
+            let valid = false;
+            let fx, fy, fz;
+            while (!valid) {
+                fx = Math.floor(Math.random() * GRID_SIZE);
+                fy = Math.floor(Math.random() * GRID_SIZE);
+                fz = Math.floor(Math.random() * GRID_SIZE);
+
+                valid = true;
+                for (let part of snake) {
+                    if (part.x === fx && part.y === fy && part.z === fz) {
+                        valid = false;
+                        break;
+                    }
+                }
+            }
+            food.x = fx;
+            food.y = fy;
+            food.z = fz;
+
+            if (!food.mesh) {
+                food.mesh = new THREE.Mesh(blockGeo, foodMat);
+                scene.add(food.mesh);
+            }
+            food.mesh.position.set(fx, fy, fz);
+            pointLight.position.set(fx, fy, fz);
+        }
+
+        function createSnakeBlock(x, y, z, isHead) {
+            const mesh = new THREE.Mesh(blockGeo, isHead ? headMat : bodyMat);
+            mesh.position.set(x, y, z);
+            scene.add(mesh);
+            return { x, y, z, mesh };
+        }
+
+        function resetGame() {
+            snake.forEach(part => scene.remove(part.mesh));
+            snake = [];
+
+            snake.push(createSnakeBlock(OFFSET, OFFSET, OFFSET, true));
+            snake.push(createSnakeBlock(OFFSET, OFFSET, OFFSET + 1, false));
+
+            currentDir = { x: 0, y: 0, z: -1 };
+            nextDir = { x: 0, y: 0, z: -1 };
+
+            score = 0;
+            updateScoreUI();
+            gameOver = false;
+            spawnFood();
+
+            instructions.innerHTML = `
+                <h1 style="font-size:48px; margin-top:0; color: #4CAF50;">SNAKE 3D</h1>
+                <p><strong>Clica para continuar a jogar</strong></p>
+                <div style="text-align: left; margin-top: 30px;">
+                    <p> Pressione <span class="key">R</span> para recomeçar o jogo.</p>
+                </div>
+            `;
+        }
+
+        function triggerGameOver() {
+            gameOver = true;
+            document.exitPointerLock();
+            instructions.innerHTML = `
+                <h1 style="color: #F44336; font-size: 48px; margin: 0;">GAME OVER!</h1>
+                <h2>Score Final: <span style="color: #4CAF50">${score}</span></h2>
+                <p style="margin-top:20px;">Pressione <span class="key">R</span> para recomeçar</p>
+            `;
+        }
+
+        function updateScoreUI() {
+            document.getElementById('score-display').innerText = `Score: ${score}`;
+        }
+
+        // Camera Relative Direction Logic
+        function getCameraRelativeDir(k) {
+            // Camera position is basically: Math.sin(yaw) in X, Math.cos(yaw) in Z.
+            // Vector looking from camera TO head on the XZ plane:
+            const dirX = -Math.sin(yaw);
+            const dirZ = -Math.cos(yaw);
+
+            let fwd = { x: 0, y: 0, z: 0 };
+
+            // Choose the axis the camera is mostly facing
+            if (Math.abs(dirX) > Math.abs(dirZ)) {
+                fwd.x = Math.sign(dirX);
+            } else {
+                fwd.z = Math.sign(dirZ);
+            }
+
+            // Right vector is cross product of Up(0,1,0) and Fwd(fx, 0, fz)
+            // Left hand rule or right depending on coord system. 
+            // In Threejs, Right = ( -fz, 0, fx )
+            const right = { x: -fwd.z, y: 0, z: fwd.x };
+
+            if (k === 'w') return { x: fwd.x, y: 0, z: fwd.z };
+            if (k === 's') return { x: -fwd.x, y: 0, z: -fwd.z };
+            if (k === 'd') return { x: right.x, y: 0, z: right.z };
+            if (k === 'a') return { x: -right.x, y: 0, z: -right.z };
+            if (k === 'e') return { x: 0, y: 1, z: 0 };
+            if (k === 'q') return { x: 0, y: -1, z: 0 };
+
+            return null;
+        }
+
+        function handleDirectionInput(k) {
+            // Generate direction vector relative to camera viewing angle
+            const newDir = getCameraRelativeDir(k);
+
+            if (newDir) {
+                // Prevent going in complete opposite direction
+                if (newDir.x * -1 !== currentDir.x ||
+                    newDir.y * -1 !== currentDir.y ||
+                    newDir.z * -1 !== currentDir.z) {
+                    nextDir = newDir;
+                }
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            const k = e.key.toLowerCase();
+
+            if (k === 'r') {
+                resetGame();
+                if (!cameraLocked && !isTouchMode) document.body.requestPointerLock();
+                return;
+            }
+
+            if (!cameraLocked) return;
+
+            handleDirectionInput(k);
+        });
+
+        // Touch button bindings
+        const bindBtn = (id, key) => {
+            const btn = document.getElementById(id);
+            btn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (cameraLocked) handleDirectionInput(key);
+            });
+            btn.addEventListener('mousedown', (e) => { // fallback for mouse testing
+                if (cameraLocked) handleDirectionInput(key);
+            });
+        };
+
+        bindBtn('btn-w', 'w');
+        bindBtn('btn-a', 'a');
+        bindBtn('btn-s', 's');
+        bindBtn('btn-d', 'd');
+        bindBtn('btn-q', 'q');
+        bindBtn('btn-e', 'e');
+
+        function updateSnake() {
+            if (gameOver || !cameraLocked) return;
+
+            currentDir = nextDir;
+            const head = snake[0];
+
+            let nx = head.x + currentDir.x;
+            let ny = head.y + currentDir.y;
+            let nz = head.z + currentDir.z;
+
+            // Wrap around
+            nx = (nx + GRID_SIZE) % GRID_SIZE;
+            ny = (ny + GRID_SIZE) % GRID_SIZE;
+            nz = (nz + GRID_SIZE) % GRID_SIZE;
+
+            // Collision
+            for (let i = 0; i < snake.length; i++) {
+                if (snake[i].x === nx && snake[i].y === ny && snake[i].z === nz) {
+                    triggerGameOver();
+                    return;
+                }
+            }
+
+            // Food Check
+            let hasEaten = false;
+            if (nx === food.x && ny === food.y && nz === food.z) {
+                hasEaten = true;
+                score += 10;
+                updateScoreUI();
+                spawnFood();
+            }
+
+            // Move
+            if (!hasEaten) {
+                let tail = snake.pop();
+                tail.x = nx;
+                tail.y = ny;
+                tail.z = nz;
+                tail.mesh.position.set(nx, ny, nz);
+                tail.mesh.material = headMat;
+                snake[0].mesh.material = bodyMat;
+                snake.unshift(tail);
+            } else {
+                const newHead = createSnakeBlock(nx, ny, nz, true);
+                snake[0].mesh.material = bodyMat;
+                snake.unshift(newHead);
+            }
+        }
+
+        function animate(time) {
+            requestAnimationFrame(animate);
+
+            if (time - lastTick > tickRate) {
+                updateSnake();
+                lastTick = time;
+            }
+
+            if (food.mesh) {
+                food.mesh.rotation.x += 0.02;
+                food.mesh.rotation.y += 0.02;
+            }
+
+            // Update 3rd Person Camera Position
+            if (snake.length > 0) {
+                const head = snake[0].mesh.position;
+
+                // Calculate position on a sphere around the head
+                // pitch: angle from equatorial plane
+                // yaw: horizontal angle around Y axis
+                camera.position.x = head.x + cameraRadius * Math.cos(pitch) * Math.sin(yaw);
+                camera.position.y = head.y + cameraRadius * Math.sin(pitch);
+                camera.position.z = head.z + cameraRadius * Math.cos(pitch) * Math.cos(yaw);
+
+                camera.lookAt(head.x, head.y, head.z);
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Start
+        resetGame();
+        animate(0);
+    </script>
+</body>
+
+</html>
